@@ -2,6 +2,8 @@
 
 A personal collection of quotes, plus a daily job that picks one and publishes it for home-screen widgets.
 
+**Setting up on a Mac?** Point a coding agent (Claude Code, Codex and the like) at this repository and ask it to set up everything. [`AGENTS.md`](AGENTS.md) walks it through the tools, the clone, the development environment and its checks, and the desktop widget, and says which steps need you and how to confirm everything works.
+
 ## How it works
 
 - [`quotes.md`](quotes.md) is the collection. Add quotes by appending to it.
@@ -105,7 +107,6 @@ The [Checks workflow](.github/workflows/checks.yml) runs all four on every push.
 
   Or, from a clone, `python3 scripts/install_mac_widget.py`. It installs the ScriptWidget command-line tool, opens the app's App Store page if the app is missing (install it, open it once and run the command again), then checks the widget and copies it into the app's iCloud library, so it also reaches your other Macs. It also sets up the [update watchdog](#scriptwidget-updates-freeze-the-mac-widget). Run it again after changing the widget to update it. Adding the widget to the desktop is the one step macOS can't automate; the script prints how. To preview changes to the widget, run `scriptwidget preview widgets/scriptwidget/quote-of-the-day`.
 
-  With a coding agent (Claude Code, Codex and the like), point it at this repository and ask it to set up the Mac widget. [`AGENTS.md`](AGENTS.md) tells it what to run, what to leave to you and how to check the result.
 - **Android:** [`widgets/android/README.md`](widgets/android/README.md), a KWGT widget.
 
 ### ScriptWidget updates freeze the Mac widget
