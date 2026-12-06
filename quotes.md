@@ -82,3 +82,23 @@ El hombre que Dios diseñó no es el hombre que domina. Es el hombre que, bajo e
 El hombre debe gobernar sus propios deseos bajo el señorío de Cristo. La sexualidad bíblica requiere dominio propio, fidelidad, pureza, santidad, responsabilidad, pacto y honra.
 
 — Pr. Rolando Hurtado #es #faith #selfcontrol
+
+---
+
+It's all in the revision.
+Great products are just early products, revised many times. Great writing is clunky writing, cleaned up and clarified.
+The first attempt is simply raw material. Revise, revise, revise.
+
+— James Clear #iteration #craft
+
+---
+
+A reminder: Keep it light and fun.
+
+— James Clear #joy #mindset
+
+---
+
+It is never too late to improve. [...] Decide what you would like your obituary to say and live the life to deserve it. Greatness does not come about through accumulating great amounts of money [...] Kindness is costless but also priceless. [...] Keep in mind that the cleaning lady is as much a human being as the Chairman.
+
+— Warren Buffett #legacy #kindness #humility
