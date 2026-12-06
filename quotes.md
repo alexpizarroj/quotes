@@ -65,7 +65,6 @@ Reflection is perhaps more important than knowledge. Sometimes knowledge fails. 
 
 ---
 
-Useful and joyful.
 Focus on being useful. Make a contribution to others. Do work that is helpful.
 Focus on being joyful. We only get one ride. Appreciate the beauty of it.
 There are a million things that can make a good life, but if you're useful and joyful then you're a long way home.
