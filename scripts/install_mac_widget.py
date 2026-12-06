@@ -9,9 +9,16 @@ command-line tool, checks that the ScriptWidget app is installed (opening its Ap
 not), validates the widget and copies it into the app's iCloud library, which also syncs it to
 your other Macs. Adding the widget to the desktop is the one step macOS can't automate; the script
 prints how.
+
+It also sets up a small watchdog (scripts/scriptwidget_watchdog.py, run by a LaunchAgent): after
+the App Store updates ScriptWidget, macOS keeps the old widget extension running and the widget
+stops refreshing until that process ends. The watchdog ends it. Once ScriptWidget fixes this,
+remove the watchdog with:  python3 scripts/install_mac_widget.py --remove-watchdog
 """
 
+import os
 import platform
+import plistlib
 import shutil
 import subprocess
 import sys
@@ -20,7 +27,8 @@ import urllib.request
 from collections.abc import Callable
 from pathlib import Path
 
-RAW_BASE = "https://raw.githubusercontent.com/alexpizarroj/quotes/main/widgets/scriptwidget"
+RAW_ROOT = "https://raw.githubusercontent.com/alexpizarroj/quotes/main"
+RAW_BASE = f"{RAW_ROOT}/widgets/scriptwidget"
 PACKAGE_NAME = "quote-of-the-day"
 PACKAGE_FILES = ("widget.json", "main.jsx")
 # The app names a widget's folder after the "name" in its widget.json.
@@ -32,7 +40,21 @@ APP_PATHS = (Path("/Applications/ScriptWidget.app"), Path.home() / "Applications
 SCRIPTS_DIR = Path.home() / "Library/Mobile Documents/iCloud~ScriptWidget/Documents/Scripts"
 MINIMUM_MACOS = 26
 
-LOCAL_PACKAGE = Path(__file__).resolve().parent.parent / "widgets" / "scriptwidget" / PACKAGE_NAME
+# Run as `python3 -c "$(curl ...)"`, the script has no file, so there is no clone to install from
+# and the files are downloaded instead.
+HERE = Path(__file__).resolve().parent if "__file__" in globals() else Path("/nonexistent")
+LOCAL_PACKAGE = HERE.parent / "widgets" / "scriptwidget" / PACKAGE_NAME
+
+WATCHDOG_SCRIPT = "scriptwidget_watchdog.py"
+LOCAL_WATCHDOG = HERE / WATCHDOG_SCRIPT
+WATCHDOG_LABEL = "io.github.alexpizarroj.quotes.scriptwidget-watchdog"
+# The watchdog runs on the Python that ships with macOS, which Homebrew's upgrades don't move.
+SYSTEM_PYTHON = "/usr/bin/python3"
+SUPPORT_DIR = Path.home() / "Library/Application Support/quote-of-the-day"
+LAUNCH_AGENTS_DIR = Path.home() / "Library/LaunchAgents"
+LOG_FILE = Path.home() / "Library/Logs/quote-of-the-day/scriptwidget-watchdog.log"
+# Besides running when the app changes, the watchdog checks hourly in case macOS missed the change.
+WATCHDOG_INTERVAL = 3600
 
 FINAL_STEPS = f"""\
 "{WIDGET_NAME}" is now in ScriptWidget's library. If the app was already open and doesn't list it,
@@ -49,6 +71,11 @@ class SetupError(Exception):
 
 def run(command: list[str]) -> None:
     subprocess.run(command, check=True)  # noqa: S603 - fixed commands, no shell
+
+
+def run_quietly(command: list[str]) -> None:
+    """Run a command whose failure is expected and harmless, such as unloading a missing job."""
+    subprocess.run(command, check=False, capture_output=True)  # noqa: S603 - fixed commands
 
 
 def step(message: str) -> None:
@@ -132,6 +159,58 @@ def install_widget(
     return target
 
 
+def watchdog_agent(script: Path, app: Path, log_file: Path) -> dict:
+    """The LaunchAgent that runs the watchdog when the app changes, hourly and at login."""
+    return {
+        "Label": WATCHDOG_LABEL,
+        "ProgramArguments": [SYSTEM_PYTHON, str(script), str(app)],
+        "WatchPaths": [str(app), str(app / "Contents/Info.plist")],
+        "StartInterval": WATCHDOG_INTERVAL,
+        "RunAtLoad": True,
+        "ProcessType": "Background",
+        "StandardOutPath": str(log_file),
+        "StandardErrorPath": str(log_file),
+    }
+
+
+def install_watchdog(  # noqa: PLR0913 - each argument lets the tests stand in for the real system
+    script: Path,
+    app: Path,
+    *,
+    support_dir: Path,
+    agents_dir: Path,
+    log_file: Path,
+    uid: int,
+    runner: Callable[[list[str]], None],
+    quiet_runner: Callable[[list[str]], None],
+) -> Path:
+    """Copy the watchdog somewhere stable and (re)load its LaunchAgent. Returns the agent's file."""
+    support_dir.mkdir(parents=True, exist_ok=True)
+    installed = support_dir / WATCHDOG_SCRIPT
+    shutil.copyfile(script, installed)
+    log_file.parent.mkdir(parents=True, exist_ok=True)
+    agents_dir.mkdir(parents=True, exist_ok=True)
+    agent = agents_dir / f"{WATCHDOG_LABEL}.plist"
+    agent.write_bytes(plistlib.dumps(watchdog_agent(installed, app, log_file)))
+    quiet_runner(["launchctl", "bootout", f"gui/{uid}/{WATCHDOG_LABEL}"])
+    runner(["launchctl", "bootstrap", f"gui/{uid}", str(agent)])
+    print(f"Installed: {agent}")
+    return agent
+
+
+def remove_watchdog(
+    *,
+    support_dir: Path,
+    agents_dir: Path,
+    uid: int,
+    quiet_runner: Callable[[list[str]], None],
+) -> None:
+    quiet_runner(["launchctl", "bootout", f"gui/{uid}/{WATCHDOG_LABEL}"])
+    (agents_dir / f"{WATCHDOG_LABEL}.plist").unlink(missing_ok=True)
+    (support_dir / WATCHDOG_SCRIPT).unlink(missing_ok=True)
+    print("Removed the ScriptWidget update watchdog.")
+
+
 def fail(message: str) -> int:
     # Flush the progress so far first, so the error appears after it when output is piped.
     sys.stdout.flush()
@@ -144,30 +223,61 @@ def this_system() -> tuple[str, str]:
 
 
 def main(  # noqa: PLR0913 - each argument lets the tests stand in for the real system
+    argv: list[str] | None = None,
     *,
     system: Callable[[], tuple[str, str]] = this_system,
     which: Callable[[str], str | None] = shutil.which,
     runner: Callable[[list[str]], None] = run,
+    quiet_runner: Callable[[list[str]], None] = run_quietly,
     app: Path | None = None,
     scripts_dir: Path = SCRIPTS_DIR,
     local_package: Path = LOCAL_PACKAGE,
+    local_watchdog: Path = LOCAL_WATCHDOG,
+    support_dir: Path = SUPPORT_DIR,
+    agents_dir: Path = LAUNCH_AGENTS_DIR,
+    log_file: Path = LOG_FILE,
+    uid: int | None = None,
     downloader: Callable[[str], bytes] = download,
 ) -> int:
+    args = sys.argv[1:] if argv is None else argv
+    user = os.getuid() if uid is None else uid
     try:
         check_macos(*system())
+        if args == ["--remove-watchdog"]:
+            remove_watchdog(
+                support_dir=support_dir, agents_dir=agents_dir, uid=user, quiet_runner=quiet_runner
+            )
+            return 0
+        if args:
+            raise SetupError("Usage: install_mac_widget.py [--remove-watchdog]")
         step("ScriptWidget command-line tool")
         cli = ensure_cli(which, runner)
         step("ScriptWidget app")
-        ensure_app(app or find_app(), runner)
+        installed_app = ensure_app(app or find_app(), runner)
         library = ensure_library(scripts_dir)
-        step(f"Installing the {WIDGET_NAME} widget")
         with tempfile.TemporaryDirectory(prefix="quote-widget-") as workdir:
+            step(f"Installing the {WIDGET_NAME} widget")
             package = (
                 local_package
                 if local_package.is_dir()
                 else fetch_package(Path(workdir), downloader)
             )
             install_widget(cli, package, library, runner)
+            step("Keeping the widget refreshing after ScriptWidget updates")
+            watchdog = local_watchdog
+            if not watchdog.is_file():
+                watchdog = Path(workdir) / WATCHDOG_SCRIPT
+                watchdog.write_bytes(downloader(f"{RAW_ROOT}/scripts/{WATCHDOG_SCRIPT}"))
+            install_watchdog(
+                watchdog,
+                installed_app,
+                support_dir=support_dir,
+                agents_dir=agents_dir,
+                log_file=log_file,
+                uid=user,
+                runner=runner,
+                quiet_runner=quiet_runner,
+            )
     except SetupError as error:
         return fail(str(error))
     except subprocess.CalledProcessError as error:

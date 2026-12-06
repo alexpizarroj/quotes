@@ -2,6 +2,8 @@
 
 A personal collection of quotes, plus a daily job that picks one and publishes it for home-screen widgets.
 
+**Setting up on a Mac?** Point a coding agent (Claude Code, Codex and the like) at this repository and ask it to set up everything. It follows [`docs/mac-setup.md`](docs/mac-setup.md): the tools, the clone, the development environment and its checks, and the desktop widget, stopping for you where only you can act.
+
 ## How it works
 
 - [`quotes.md`](quotes.md) is the collection. Add quotes by appending to it.
@@ -27,7 +29,7 @@ Run the workflow by hand: on GitHub, open **Actions → Quote of the day → Run
 gh workflow run daily.yml -R alexpizarroj/quotes
 ```
 
-Each run replaces today's quote with one not yet shown today. The widgets pick it up on their next refresh: up to 30 minutes on the Mac, up to an hour on Android.
+Each run replaces today's quote with one not yet shown today. The widgets pick it up on their next refresh, within about an hour on both the Mac and Android.
 
 ## Daily trigger
 
@@ -103,5 +105,16 @@ The [Checks workflow](.github/workflows/checks.yml) runs all four on every push.
   python3 -c "$(curl -fsSL https://raw.githubusercontent.com/alexpizarroj/quotes/main/scripts/install_mac_widget.py)"
   ```
 
-  Or, from a clone, `python3 scripts/install_mac_widget.py`. It installs the ScriptWidget command-line tool, opens the app's App Store page if the app is missing (install it, open it once and run the command again), then checks the widget and copies it into the app's iCloud library, so it also reaches your other Macs. Run it again after changing the widget to update it. Adding the widget to the desktop is the one step macOS can't automate; the script prints how. To preview changes to the widget, run `scriptwidget preview widgets/scriptwidget/quote-of-the-day`.
+  Or, from a clone, `python3 scripts/install_mac_widget.py`. It installs the ScriptWidget command-line tool, opens the app's App Store page if the app is missing (install it, open it once and run the command again), then checks the widget and copies it into the app's iCloud library, so it also reaches your other Macs. It also sets up the [update watchdog](#scriptwidget-updates-freeze-the-mac-widget). Run it again after changing the widget to update it. Adding the widget to the desktop is the one step macOS can't automate; the script prints how. To preview changes to the widget, run `scriptwidget preview widgets/scriptwidget/quote-of-the-day`.
+
 - **Android:** [`widgets/android/README.md`](widgets/android/README.md), a KWGT widget.
+
+### ScriptWidget updates freeze the Mac widget
+
+When the App Store updates ScriptWidget, macOS keeps the widget's old background process (its extension) running. Every refresh that process serves fails, so the widget stays on the same quote, for days if nothing else restarts it. In the system log this shows up as `chronod` reporting `bundleStubNotSupported` and `timelineReloadFailed` for `com.everettjf.scriptwidget.macwidget`.
+
+The installer works around it with a small watchdog, [`scripts/scriptwidget_watchdog.py`](scripts/scriptwidget_watchdog.py). A LaunchAgent (`io.github.alexpizarroj.quotes.scriptwidget-watchdog`) runs it when the app changes and once an hour. It stops the extension only if the extension started before the app's last update; macOS starts the updated one on the next refresh. It writes to `~/Library/Logs/quote-of-the-day/scriptwidget-watchdog.log` only when it acts.
+
+- Check that it's loaded: `launchctl print gui/$(id -u)/io.github.alexpizarroj.quotes.scriptwidget-watchdog`
+- Fix a frozen widget by hand: `pkill -f ScriptWidgetMacWidget.appex`
+- Remove the watchdog once ScriptWidget handles updates itself: `python3 scripts/install_mac_widget.py --remove-watchdog`
