@@ -2,7 +2,7 @@
 
 A personal collection of quotes, plus a daily job that picks one and publishes it for home-screen widgets.
 
-**Setting up on a Mac?** Point a coding agent (Claude Code, Codex and the like) at this repository and ask it to set up everything. [`AGENTS.md`](AGENTS.md) walks it through the tools, the clone, the development environment and its checks, and the desktop widget, and says which steps need you and how to confirm everything works.
+**Setting up on a Mac?** Point a coding agent (Claude Code, Codex and the like) at this repository and ask it to set up everything. It follows [`docs/mac-setup.md`](docs/mac-setup.md): the tools, the clone, the development environment and its checks, and the desktop widget, stopping for you where only you can act.
 
 ## How it works
 
