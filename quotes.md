@@ -94,3 +94,15 @@ Focus on being joyful. We only get one ride. Appreciate the beauty of it.
 There are a million things that can make a good life, but if you're useful and joyful then you're a long way home.
 
 — James Clear #purpose #happiness
+
+---
+
+El hombre que Dios diseñó no es el hombre que domina. Es el hombre que, bajo el señorío de Cristo, asume sus responsabilidades, sirve sacrificadamente, protege con uñas y dientes lo que Dios le dio y conduce su casa hacia Dios.
+
+— Pr. Rolando Hurtado #es #faith #character
+
+---
+
+El hombre debe gobernar sus propios deseos bajo el señorío de Cristo. La sexualidad bíblica requiere dominio propio, fidelidad, pureza, santidad, responsabilidad, pacto y honra.
+
+— Pr. Rolando Hurtado #es #faith #selfcontrol
