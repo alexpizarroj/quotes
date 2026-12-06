@@ -10,32 +10,9 @@ Success loves speed, failure loves delay
 
 ---
 
-Fix underperformance:
-1) Pick the correct North Star metric
-2) Put it on a big, obvious scoreboard that's in the way
-3) Shorten comms cycles (switch to daily or multiple times per day + start meetings with the metric)
-4) Incentives (align w/ outcomes)
-
-— Alex Hormozi #management #performance
-
----
-
 Underrated life skill: Your tolerance for uncertainty. Everything worth having in life is on the other side of the unknown.
 
 — Alex Hormozi #mindset #uncertainty
-
----
-
-Until you learn to overcome:
-1) I need to think about it
-2) I need to talk to another decision maker
-3) This isn't perfect for me because of X
-4) It's a bad time
-5) I can't afford it, it's too much
-6) Circumstances prevent me from buying
-You're not selling, you're taking orders
-
-— Alex Hormozi #sales
 
 ---
 
