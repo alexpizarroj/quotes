@@ -102,3 +102,21 @@ A reminder: Keep it light and fun.
 It is never too late to improve. [...] Decide what you would like your obituary to say and live the life to deserve it. Greatness does not come about through accumulating great amounts of money [...] Kindness is costless but also priceless. [...] Keep in mind that the cleaning lady is as much a human being as the Chairman.
 
 — Warren Buffett #legacy #kindness #humility
+
+---
+
+What you practice, you will become.
+
+— James Clear #habits #identity
+
+---
+
+Make choices that will be a blessing for your descendants.
+
+— James Clear #decisions #legacy
+
+---
+
+Life is impossible to fully plan. If you take this lesson seriously and don't try to control your path, then you'll notice that life offers many unexpected gifts.
+
+— James Clear #uncertainty #mindset
