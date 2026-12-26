@@ -6,5 +6,10 @@ __pycache__/
 .pytest_cache/
 .ruff_cache/
 app/build/
-.aws-sam/
-samconfig.toml
+app/build.zip
+.terraform/
+*.tfplan
+*.tfstate*
+# These hold the AWS account, the Google client secret and the invite list.
+*.tfvars
+backend.hcl

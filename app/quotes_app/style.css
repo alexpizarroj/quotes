@@ -39,7 +39,8 @@ li {
   justify-content: space-between;
   padding: 1rem 0;
 }
-li form { flex: none; }
+.actions { display: flex; flex: none; gap: 0.5rem; align-items: start; }
+a { color: #f0b36a; }
 label { display: block; margin-bottom: 0.75rem; }
 input, textarea, select {
   background: #2b1a0c;
@@ -62,9 +63,10 @@ button, .button {
   font: inherit;
   font-weight: 600;
   padding: 0.6rem 1rem;
+  line-height: 1.5;
   text-decoration: none;
 }
-button.quiet {
+button.quiet, .button.quiet {
   background: none;
   border: 1px solid #8a7054;
   color: inherit;

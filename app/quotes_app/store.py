@@ -5,7 +5,7 @@ One table holds every kind of item. PK groups what is read together and SK tells
     PK               SK           What it is
     USER#<user>      PROFILE      time zone, widget token and number of quotes
     USER#<user>      QUOTE#<id>   one quote; ids sort by when the quote was added
-    USER#<user>      DAY#<date>   the quote picked for that date
+    USER#<user>      DAY#<date>   the quote of that quote day, and the ones rerolled away from it
     WIDGET#<token>   WIDGET       whose quotes a widget link shows
     SESSION#<hash>   SESSION      a signed-in browser; DynamoDB removes it once `expires` passes
 """
@@ -19,8 +19,11 @@ from boto3.dynamodb.conditions import Key
 from botocore.exceptions import ClientError
 
 import pick
+from quotes_app.entry import Entry
 
 MAX_QUOTES = 500
+# A transaction takes up to 100 writes, and one of them is the profile's quote count.
+QUOTES_PER_WRITE = 99
 SESSION_SECONDS = 30 * 24 * 60 * 60
 
 
@@ -132,28 +135,53 @@ class Store:
 
     # Quotes
 
-    def add_quote(self, user: str, text: str, author: str, source: str, tags: list[str]) -> None:
-        item = {
-            "PK": _user(user),
-            "SK": f"QUOTE#{time.time_ns():020d}-{secrets.token_hex(3)}",
-            "text": text,
-            "author": author,
-            "source": source,
-            "tags": tags,
-        }
-        added = self._write_together(
-            {
-                "Update": {
-                    "Key": {"PK": _user(user), "SK": "PROFILE"},
-                    "UpdateExpression": "ADD quote_count :one",
-                    "ConditionExpression": "quote_count < :most",
-                    "ExpressionAttributeValues": {":one": 1, ":most": MAX_QUOTES},
+    def add_quotes(self, user: str, entries: list[Entry]) -> None:
+        now = time.time_ns()
+        for start in range(0, len(entries), QUOTES_PER_WRITE):
+            batch = entries[start : start + QUOTES_PER_WRITE]
+            puts = [
+                {
+                    "Put": {
+                        "Item": {
+                            "PK": _user(user),
+                            "SK": f"QUOTE#{now + start + index:020d}-{secrets.token_hex(3)}",
+                            **_fields(entry),
+                        }
+                    }
                 }
-            },
-            {"Put": {"Item": item}},
+                for index, entry in enumerate(batch)
+            ]
+            added = self._write_together(
+                {
+                    "Update": {
+                        "Key": {"PK": _user(user), "SK": "PROFILE"},
+                        "UpdateExpression": "ADD quote_count :added",
+                        "ConditionExpression": "quote_count <= :room",
+                        "ExpressionAttributeValues": {
+                            ":added": len(batch),
+                            ":room": MAX_QUOTES - len(batch),
+                        },
+                    }
+                },
+                *puts,
+            )
+            if not added:
+                raise TooManyQuotesError
+
+    def edit_quote(self, user: str, quote_id: str, entry: Entry) -> None:
+        """Change a quote, unless it has been deleted in the meantime."""
+        self._write_together(
+            {
+                "Put": {
+                    "Item": {"PK": _user(user), "SK": f"QUOTE#{quote_id}", **_fields(entry)},
+                    "ConditionExpression": "attribute_exists(PK)",
+                }
+            }
         )
-        if not added:
-            raise TooManyQuotesError
+
+    def quote(self, user: str, quote_id: str) -> pick.Quote | None:
+        item = self._get({"PK": _user(user), "SK": f"QUOTE#{quote_id}"})
+        return _quote(item) if item else None
 
     def delete_quote(self, user: str, quote_id: str) -> None:
         self._write_together(
@@ -179,12 +207,15 @@ class Store:
     # The quote of the day
 
     def quote_for(self, user: str, date: str) -> pick.Quote | None:
-        """The person's quote for a date, picked the first time anything asks for it."""
+        """The quote of a quote day, picked the first time anything asks for it."""
         day = self._get({"PK": _user(user), "SK": f"DAY#{date}"})
-        if day:
-            item = self._get({"PK": _user(user), "SK": f"QUOTE#{day['quote']}"})
-            if item:
-                return _quote(item)
+        quote = self.quote(user, day["quote"]) if day else None
+        return quote or self._pick(user, date, reroll=False)
+
+    def reroll(self, user: str, date: str) -> None:
+        self._pick(user, date, reroll=True)
+
+    def _pick(self, user: str, date: str, *, reroll: bool) -> pick.Quote | None:
         quotes = self.quotes(user)
         if not quotes:
             return None
@@ -194,14 +225,20 @@ class Store:
                 "id": item["quote"],
                 "author": "",
                 "short": "",
+                "skipped": item["skipped"],
             }
             for item in self._items(user, "DAY#")
         ]
         # The pick depends only on the date, the quotes and the history, so two devices asking at
         # the same moment choose the same quote and either write can win.
-        quote, _ = pick.pick(quotes, history, date)
+        quote, skipped = pick.pick(quotes, history, date, reroll=reroll)
         self.table.put_item(
-            Item={"PK": _user(user), "SK": f"DAY#{date}", "quote": quote["id"]},
+            Item={
+                "PK": _user(user),
+                "SK": f"DAY#{date}",
+                "quote": quote["id"],
+                "skipped": skipped,
+            }
         )
         return quote
 
@@ -240,6 +277,15 @@ class Store:
                 return False
             raise
         return True
+
+
+def _fields(entry: Entry) -> dict[str, Any]:
+    return {
+        "text": entry.text,
+        "author": entry.author,
+        "source": entry.source,
+        "tags": entry.tags,
+    }
 
 
 def _quote(item: dict[str, Any]) -> pick.Quote:

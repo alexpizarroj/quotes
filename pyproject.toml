@@ -6,7 +6,7 @@ requires-python = ">=3.13"
 dependencies = []
 
 [dependency-groups]
-dev = ["boto3", "moto[dynamodb,ssm]", "pytest", "pytest-cov", "ruff", "ty", "tzdata"]
+dev = ["boto3", "moto[dynamodb]", "pytest", "pytest-cov", "ruff", "ty", "tzdata"]
 
 [tool.uv]
 package = false
