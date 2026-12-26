@@ -4,6 +4,8 @@ A personal collection of quotes, plus a daily job that picks one and publishes i
 
 **Setting up on a Mac?** Point a coding agent (Claude Code, Codex and the like) at this repository and ask it to set up everything. It follows [`docs/mac-setup.md`](docs/mac-setup.md): the tools, the clone, the development environment and its checks, and the desktop widget, stopping for you where only you can act.
 
+**An app with accounts** is being built in [`app`](app/README.md). Everything below is about the single-person version that runs today.
+
 ## How it works
 
 - [`quotes.md`](quotes.md) is the collection. Add quotes by appending to it.
@@ -82,7 +84,7 @@ Spanish quotes get a `#es` tag. Check the file with `python3 scripts/pick.py --c
 
 ## Development
 
-The scripts need only Python's standard library to run. The checks use [uv](https://docs.astral.sh/uv/):
+The scripts need only Python's standard library to run; the app also uses boto3, which Lambda provides. The checks use [uv](https://docs.astral.sh/uv/):
 
 ```bash
 uv run ruff check .          # lint
@@ -118,3 +120,7 @@ The installer works around it with a small watchdog, [`scripts/scriptwidget_watc
 - Check that it's loaded: `launchctl print gui/$(id -u)/io.github.alexpizarroj.quotes.scriptwidget-watchdog`
 - Fix a frozen widget by hand: `pkill -f ScriptWidgetMacWidget.appex`
 - Remove the watchdog once ScriptWidget handles updates itself: `python3 scripts/install_mac_widget.py --remove-watchdog`
+
+## License
+
+The code is under the [MIT license](LICENSE). The quotes belong to their authors and aren't covered by it.
