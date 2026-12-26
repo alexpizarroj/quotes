@@ -42,6 +42,23 @@ def home(email: str) -> str:
     )
 
 
+def not_invited(email: str) -> str:
+    # Signing out first makes Cognito forget this account, so that another one can be chosen.
+    return _page(
+        "Not open yet",
+        f"<h1>Not open yet</h1><p>Quotes isn't open to {escape(email)} yet.</p>"
+        '<form method="post" action="/logout"><button>Use another account</button></form>',
+    )
+
+
+def sign_in_failed() -> str:
+    return _page(
+        "Sign-in didn't finish",
+        "<h1>Sign-in didn't finish</h1><p>Something went wrong, or it was canceled.</p>"
+        '<a class="button" href="/login">Try again</a>',
+    )
+
+
 def message(title: str, text: str) -> str:
     return _page(
         title,

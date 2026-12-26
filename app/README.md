@@ -15,7 +15,7 @@ brew install awscli
 brew install hashicorp/tap/terraform
 ```
 
-`aws --version` must be 2.32 or later, and `terraform version` 1.11 or later.
+`aws --version` must be 2.32 or later, and `terraform version` 1.15 or later.
 
 ### 2. Sign in to the right AWS account
 
@@ -79,7 +79,7 @@ If signing in fails with `redirect_uri_mismatch`, compare the two addresses. A c
 - **Release a change:** run `terraform apply` from `app/terraform`.
 - **Invite or remove someone:** edit `invited_emails` in `terraform.tfvars` and run `terraform apply`. Someone who is removed is signed out.
 - **See errors:** `aws logs tail /aws/lambda/quotes --since 1h`
-- **Costs:** an email warns you when the month's bill for the whole AWS account passes $0.50 and $1. It doesn't stop anything.
+- **Costs:** an email warns you when the month's bill for the whole AWS account passes $1. It doesn't stop anything.
 - **Recover data:** DynamoDB can restore the table to any moment in the last 35 days, as a new table.
 
 Terraform refuses to delete the table and the Cognito user pool. Losing them would lose everyone's data or accounts.

@@ -36,6 +36,6 @@ variable "invited_emails" {
 }
 
 variable "alert_email" {
-  description = "Gets an email when the month's AWS bill passes $0.50 and $1."
+  description = "Gets an email when the month's AWS bill passes $1."
   type        = string
 }

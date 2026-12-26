@@ -1,5 +1,5 @@
 terraform {
-  required_version = ">= 1.11"
+  required_version = ">= 1.15" # The first that accepts `aws login` for the state bucket.
 
   required_providers {
     aws     = { source = "hashicorp/aws", version = "~> 6.75" }
@@ -260,15 +260,11 @@ resource "aws_budgets_budget" "monthly" {
   limit_amount = "1"
   limit_unit   = "USD"
 
-  dynamic "notification" {
-    for_each = [50, 100]
-
-    content {
-      notification_type          = "ACTUAL"
-      comparison_operator        = "GREATER_THAN"
-      threshold                  = notification.value
-      threshold_type             = "PERCENTAGE"
-      subscriber_email_addresses = [var.alert_email]
-    }
+  notification {
+    notification_type          = "ACTUAL"
+    comparison_operator        = "GREATER_THAN"
+    threshold                  = 100
+    threshold_type             = "PERCENTAGE"
+    subscriber_email_addresses = [var.alert_email]
   }
 }

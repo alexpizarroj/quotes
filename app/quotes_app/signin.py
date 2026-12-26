@@ -5,14 +5,10 @@ import hashlib
 import json
 import secrets
 import time
-import urllib.error
 import urllib.parse
 import urllib.request
-from collections.abc import Callable
 from dataclasses import dataclass
 from typing import NamedTuple
-
-Fetch = Callable[[urllib.request.Request], bytes]
 
 
 class SignInError(Exception):
@@ -32,17 +28,11 @@ class Person(NamedTuple):
     email_verified: bool
 
 
-def fetch(request: urllib.request.Request) -> bytes:
-    with urllib.request.urlopen(request, timeout=10) as response:  # noqa: S310 - always Cognito's https URL
-        return response.read()
-
-
 @dataclass(frozen=True)
 class SignIn:
     url: str  # The Cognito sign-in domain, such as https://name.auth.us-east-1.amazoncognito.com
     issuer: str
     client_id: str
-    fetch: Fetch = fetch
 
     def start(self, callback: str) -> tuple[str, Attempt]:
         """The page to send the browser to, and what to remember until it returns."""
@@ -69,12 +59,13 @@ class SignIn:
             "redirect_uri": callback,
             "code_verifier": attempt.verifier,
         }
-        request = urllib.request.Request(  # noqa: S310 - always Cognito's https URL
-            f"{self.url}/oauth2/token", data=urllib.parse.urlencode(form).encode()
-        )
+        body = urllib.parse.urlencode(form).encode()
         try:
-            claims = _claims(json.loads(self.fetch(request))["id_token"])
-        except (urllib.error.URLError, ValueError, KeyError) as error:
+            with urllib.request.urlopen(  # noqa: S310 - the address comes from Terraform
+                f"{self.url}/oauth2/token", data=body, timeout=10
+            ) as response:
+                claims = _claims(json.load(response)["id_token"])
+        except (OSError, ValueError, KeyError) as error:  # OSError includes every network failure.
             raise SignInError("Cognito did not complete the sign-in") from error
         # The token came straight from Cognito over HTTPS, so its signature needs no check
         # (OpenID Connect Core, 3.1.3.7). It must still be for this app, and current.

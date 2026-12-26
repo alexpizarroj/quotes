@@ -93,13 +93,17 @@ class App:
         return _redirect(url, _cookie(SIGN_IN_COOKIE, ".".join(attempt), SIGN_IN_SECONDS))
 
     def _finish_sign_in(self, request: Request) -> Response:
-        failed = self._message(400, "Sign-in didn't finish", "Go back to Quotes and try again.")
+        failed = self._html(400, pages.sign_in_failed())
         state, _, verifier = request.cookies.get(SIGN_IN_COOKIE, "").partition(".")
         if not state or state != request.query.get("state"):
             return failed
+        code = request.query.get("code")
+        if not code:
+            print(f"sign-in failed: {request.query!r}")
+            return failed
         try:
             person = self.sign_in.finish(
-                request.query.get("code", ""),
+                code,
                 Attempt(state, verifier),
                 f"{request.base}/callback",
             )
@@ -107,9 +111,7 @@ class App:
             print(f"sign-in failed: {error}: {error.__cause__}")
             return failed
         if not person.email_verified or person.email.lower() not in self.invited:
-            return self._message(
-                403, "Not open yet", "Quotes isn't open to this Google account yet."
-            )
+            return self._html(403, pages.not_invited(person.email))
         self.store.save_account(person.user, person.email)
         return _redirect(
             "/",
