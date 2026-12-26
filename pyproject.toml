@@ -6,22 +6,22 @@ requires-python = ">=3.13"
 dependencies = []
 
 [dependency-groups]
-dev = ["pytest", "pytest-cov", "ruff", "ty"]
+dev = ["boto3", "moto[dynamodb,ssm]", "pytest", "pytest-cov", "ruff", "ty", "tzdata"]
 
 [tool.uv]
 package = false
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-pythonpath = ["scripts"]
-addopts = "--cov=pick --cov=install_mac_widget --cov=scriptwidget_watchdog --cov-branch --cov-report=term-missing --cov-fail-under=100"
+pythonpath = ["scripts", "app"]
+addopts = "--cov=pick --cov=install_mac_widget --cov=scriptwidget_watchdog --cov=quotes_app --cov-branch --cov-report=term-missing --cov-fail-under=100"
 
 [tool.coverage.report]
 exclude_also = ['if __name__ == "__main__":']
 
 [tool.ruff]
 line-length = 100
-src = ["scripts", "tests"]
+src = ["scripts", "app", "tests"]
 
 [tool.ruff.lint]
 select = ["E", "W", "F", "I", "N", "UP", "B", "A", "C4", "SIM", "PTH", "PT", "RET", "ARG", "PL", "RUF", "S", "ANN"]
@@ -34,4 +34,4 @@ ignore = [
 "tests/*" = ["S101", "ANN", "PLR2004"]
 
 [tool.ty.environment]
-extra-paths = ["scripts"]
+extra-paths = ["scripts", "app"]
