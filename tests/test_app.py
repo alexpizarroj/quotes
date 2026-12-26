@@ -210,9 +210,12 @@ class TestSigningIn:
 
         assert browser.sign_in()["statusCode"] == status
 
-    def test_taking_someone_off_the_invite_list_signs_them_out(self, ana, app):
+    def test_taking_someone_off_the_invite_list_ends_their_access(self, ana, app):
+        ana.add("Hello")
+        widget = ana.widget_path()
         ana.app = web.App(app.store, app.sign_in, frozenset())
 
+        assert ana.get(widget)["statusCode"] == 404
         assert "Sign in with Google" in ana.get()["body"]
 
     def test_signing_in_again_keeps_the_account(self, ana, app):

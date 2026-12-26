@@ -143,11 +143,13 @@ class App:
     def _signed_in(self, request: Request) -> tuple[str, Profile] | None:
         token = request.cookies.get(SESSION_COOKIE)
         user = self.store.session_user(token) if token else None
-        profile = self.store.profile(user) if user else None
-        # Checked on every request, so taking someone off the invite list signs them out.
-        if not user or not profile or profile["email"].lower() not in self.invited:
-            return None
-        return user, profile
+        profile = self._invited_profile(user) if user else None
+        return (user, profile) if user and profile else None
+
+    def _invited_profile(self, user: str) -> Profile | None:
+        """The person's profile, as long as they are still on the invite list."""
+        profile = self.store.profile(user)
+        return profile if profile and profile["email"].lower() in self.invited else None
 
     # Reading
 
@@ -163,7 +165,7 @@ class App:
     def _widget(self, token: str, now: datetime.datetime) -> Response:
         """Today's quote, in the same format as the today.json on GitHub Pages."""
         user = self.store.widget_owner(token)
-        profile = self.store.profile(user) if user else None
+        profile = self._invited_profile(user) if user else None
         if not user or not profile:
             return _json(
                 404, {"error": "This widget link does not work. It may have been replaced."}
