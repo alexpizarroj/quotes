@@ -8,6 +8,8 @@ It is one Lambda function ([`quotes_app`](quotes_app)) behind an API Gateway add
 
 You need a Mac or Linux computer, an AWS account and a Google account. Steps 1 to 5 are done once.
 
+If your AWS account is on the [free plan](https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/free-tier-plans.html), upgrade it to the paid plan before keeping anything in the app. AWS closes free plan accounts after six months or when their credits run out, and later deletes what is in them.
+
 ### 1. Install the tools
 
 ```bash
@@ -77,7 +79,7 @@ If signing in fails with `redirect_uri_mismatch`, compare the two addresses. A c
 ## Day to day
 
 - **Release a change:** run `terraform apply` from `app/terraform`.
-- **Invite or remove someone:** edit `invited_emails` in `terraform.tfvars` and run `terraform apply`. Someone who is removed is signed out.
+- **Invite or remove someone:** edit `invited_emails` in `terraform.tfvars` and run `terraform apply`. Someone who is removed loses access right away.
 - **See errors:** `aws logs tail /aws/lambda/quotes --since 1h`
 - **Costs:** an email warns you when the month's bill for the whole AWS account passes $1. It doesn't stop anything.
 - **Recover data:** DynamoDB can restore the table to any moment in the last 35 days, as a new table.

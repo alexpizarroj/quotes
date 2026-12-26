@@ -3,7 +3,7 @@
 One table holds every kind of item. PK groups what is read together and SK tells items apart:
 
     PK               SK        What it is
-    USER#<user>      PROFILE   the email address of an account
+    ACCOUNT#<id>     ACCOUNT   the email address of an account
     SESSION#<hash>   SESSION   a signed-in browser; DynamoDB removes it once `expires` passes
 """
 
@@ -15,8 +15,8 @@ from typing import Any
 SESSION_SECONDS = 30 * 24 * 60 * 60
 
 
-def _profile_key(user: str) -> dict[str, str]:
-    return {"PK": f"USER#{user}", "SK": "PROFILE"}
+def _account_key(account_id: str) -> dict[str, str]:
+    return {"PK": f"ACCOUNT#{account_id}", "SK": "ACCOUNT"}
 
 
 def _session_key(token: str) -> dict[str, str]:
@@ -30,32 +30,34 @@ class Store:
 
     # Accounts
 
-    def save_account(self, user: str, email: str) -> None:
+    def save_account(self, account_id: str, email: str) -> None:
         """Create the account, or update its email address if the person already has one."""
         self.table.update_item(
-            Key=_profile_key(user),
+            Key=_account_key(account_id),
             UpdateExpression="SET email = :email",
             ExpressionAttributeValues={":email": email},
         )
 
-    def email(self, user: str) -> str | None:
-        item = self._get(_profile_key(user))
+    def email(self, account_id: str) -> str | None:
+        item = self._get(_account_key(account_id))
         return item["email"] if item else None
 
     # Sessions
 
-    def start_session(self, user: str) -> str:
+    def start_session(self, account_id: str) -> str:
         token = secrets.token_urlsafe(32)
         expires = int(time.time()) + SESSION_SECONDS
-        self.table.put_item(Item={**_session_key(token), "user": user, "expires": expires})
+        self.table.put_item(
+            Item={**_session_key(token), "account_id": account_id, "expires": expires}
+        )
         return token
 
-    def session_user(self, token: str) -> str | None:
+    def session_account(self, token: str) -> str | None:
         item = self._get(_session_key(token))
         # DynamoDB can take days to remove an expired item, so the time is checked here too.
         if item is None or item["expires"] < time.time():
             return None
-        return item["user"]
+        return item["account_id"]
 
     def end_session(self, token: str) -> None:
         self.table.delete_item(Key=_session_key(token))

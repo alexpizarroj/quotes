@@ -4,7 +4,7 @@ A personal collection of quotes, plus a daily job that picks one and publishes i
 
 **Setting up on a Mac?** Point a coding agent (Claude Code, Codex and the like) at this repository and ask it to set up everything. It follows [`docs/mac-setup.md`](docs/mac-setup.md): the tools, the clone, the development environment and its checks, and the desktop widget, stopping for you where only you can act.
 
-**An app with accounts** is being built in [`app`](app/README.md). Everything below is about the single-person version that runs today.
+**An app with accounts** is being built in [`app`](app/README.md). Except for Development and License, the rest of this page is about the single-person version that runs today.
 
 ## How it works
 

@@ -53,6 +53,7 @@ class Cognito(http.server.ThreadingHTTPServer):
         sent = parameters(url)
         assert sent["identity_provider"] == "Google"
         assert sent["client_id"] == "client"
+        assert sent["prompt"] == "select_account"  # Google would reuse the last account otherwise.
         assert sent["code_challenge_method"] == "S256"
         self.started["the-code"] = sent
         return f"/callback?code=the-code&state={sent['state']}"

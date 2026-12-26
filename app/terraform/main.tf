@@ -192,7 +192,7 @@ resource "aws_lambda_permission" "web" {
 
 resource "aws_cognito_user_pool" "people" {
   name                = "quotes"
-  user_pool_tier      = "LITE"
+  user_pool_tier      = "ESSENTIALS" # The cheapest with managed login.
   deletion_protection = "ACTIVE"
 
   admin_create_user_config {
@@ -207,6 +207,16 @@ resource "aws_cognito_user_pool" "people" {
 resource "aws_cognito_user_pool_domain" "sign_in" {
   domain       = var.sign_in_name
   user_pool_id = aws_cognito_user_pool.people.id
+
+  # Managed login, the newer version. Only this one passes on the request to let people choose
+  # among their Google accounts.
+  managed_login_version = 2
+}
+
+resource "aws_cognito_managed_login_branding" "sign_in" {
+  user_pool_id                = aws_cognito_user_pool.people.id
+  client_id                   = aws_cognito_user_pool_client.app.id
+  use_cognito_provided_values = true
 }
 
 resource "aws_cognito_identity_provider" "google" {

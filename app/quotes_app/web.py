@@ -24,6 +24,11 @@ class Request:
     cookies: dict[str, str] = field(default_factory=dict)
     origin: str = ""
 
+    @property
+    def callback(self) -> str:
+        """Where Cognito sends the browser back to. Both steps of a sign-in must name the same."""
+        return f"{self.base}/callback"
+
 
 def read_request(event: dict[str, Any]) -> Request:
     """Read the event API Gateway sends."""
@@ -84,12 +89,15 @@ class App:
     def _signed_in(self, request: Request) -> str | None:
         """The email address of who is signed in, as long as they are still on the invite list."""
         token = request.cookies.get(SESSION_COOKIE)
-        user = self.store.session_user(token) if token else None
-        email = self.store.email(user) if user else None
-        return email if email and email.lower() in self.invited else None
+        account_id = self.store.session_account(token) if token else None
+        email = self.store.email(account_id) if account_id else None
+        return email if email and self._is_invited(email) else None
+
+    def _is_invited(self, email: str) -> bool:
+        return email.lower() in self.invited
 
     def _start_sign_in(self, request: Request) -> Response:
-        url, attempt = self.sign_in.start(f"{request.base}/callback")
+        url, attempt = self.sign_in.start(request.callback)
         return _redirect(url, _cookie(SIGN_IN_COOKIE, ".".join(attempt), SIGN_IN_SECONDS))
 
     def _finish_sign_in(self, request: Request) -> Response:
@@ -105,17 +113,17 @@ class App:
             person = self.sign_in.finish(
                 code,
                 Attempt(state, verifier),
-                f"{request.base}/callback",
+                request.callback,
             )
         except SignInError as error:
             print(f"sign-in failed: {error}: {error.__cause__}")
             return failed
-        if not person.email_verified or person.email.lower() not in self.invited:
+        if not person.email_verified or not self._is_invited(person.email):
             return self._html(403, pages.not_invited(person.email))
-        self.store.save_account(person.user, person.email)
+        self.store.save_account(person.account_id, person.email)
         return _redirect(
             "/",
-            _cookie(SESSION_COOKIE, self.store.start_session(person.user), SESSION_SECONDS),
+            _cookie(SESSION_COOKIE, self.store.start_session(person.account_id), SESSION_SECONDS),
             _cookie(SIGN_IN_COOKIE, "", 0),
         )
 

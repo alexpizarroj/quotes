@@ -23,7 +23,7 @@ class Attempt(NamedTuple):
 
 
 class Person(NamedTuple):
-    user: str
+    account_id: str  # Cognito's user id.
     email: str
     email_verified: bool
 
@@ -43,6 +43,7 @@ class SignIn:
             "response_type": "code",
             "scope": "openid email",
             "identity_provider": "Google",
+            "prompt": "select_account",  # Lets people switch between Google accounts.
             "redirect_uri": callback,
             "state": attempt.state,
             "code_challenge": challenge.rstrip(b"=").decode(),
