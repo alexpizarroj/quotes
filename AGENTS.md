@@ -8,3 +8,4 @@ How the pieces fit is in [README.md](README.md). Things the files won't tell you
 - **`scripts/scriptwidget_watchdog.py` runs on the Python that ships with macOS (3.9).** Keep its syntax 3.9-compatible; a test runs it with `/usr/bin/python3`.
 - **A Mac widget stuck on an old quote** is almost always a ScriptWidget update. Read the README's "ScriptWidget updates freeze the Mac widget" first.
 - **Before committing**, run the checks in [.github/workflows/checks.yml](.github/workflows/checks.yml). Coverage must stay at 100%.
+- **Use the words in [GLOSSARY.md](GLOSSARY.md)** for the app with accounts, and read [docs/adr](docs/adr) before changing how it is built.
