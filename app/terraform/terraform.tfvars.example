@@ -1,0 +1,7 @@
+# Copy to terraform.tfvars and fill in. The copy stays out of the repository.
+aws_account_id       = "123456789012"
+sign_in_name         = "quotes-something-unique"
+google_client_id     = "….apps.googleusercontent.com"
+google_client_secret = "…"
+invited_emails       = ["someone@example.com"]
+alert_email          = "someone@example.com"
